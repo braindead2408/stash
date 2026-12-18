@@ -20,6 +20,12 @@ Throw any link, photo, text snippet, or file onto your **left/right screen edges
 omarchy plugin add https://github.com/braindead2408/stash --enable
 ```
 
+## Uninstall
+
+```bash
+omarchy plugin remove io.github.braindead2408.stash
+```
+
 ## Usage
 - **Bar Widget:** Left-click to open the Stash GUI; right-click to start a swipe screenshot.
 - **Screen Edges / Top Corners:** Drag any link, photo, or file from your browser or file manager onto the edge or top corner.

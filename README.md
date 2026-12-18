@@ -2,6 +2,8 @@
 
 Throw any link, photo, text snippet, or file onto your **left/right screen edges or top-left / top-right corners** — an animated anime chibi character pops out, eats it, and saves it into a local **Obsidian + Notion-style vault** (`~/Stash`).
 
+![Stash Edge Drop Preview](preview.png)
+
 ## Features
 - **Edge & Top-Corner Drop Zones (`stash_daemon.py` + `stash_critter.py`):** Invisible `gtk4-layer-shell` edge strips with zero borders. Dragging anything onto the edge triggers the anime character (`Feed me~`), and dropping plays the chomp & sparkle animation.
 - **Native Desktop GUI (`stash_app.py`):** Standalone GTK4 app (not a browser window) with:

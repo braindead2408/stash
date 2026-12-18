@@ -578,6 +578,11 @@ class StashWindow(Gtk.ApplicationWindow):
         paste_btn.connect("clicked", lambda *_: self._paste_clipboard())
         topbar.append(paste_btn)
 
+        self.export_btn = Gtk.Button(label="Export Bookmarks")
+        self.export_btn.set_tooltip_text("Export all links to ~/Stash/bookmarks.html (for browser import)")
+        self.export_btn.connect("clicked", self._on_export_bookmarks)
+        topbar.append(self.export_btn)
+
         mode_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         self.mode_buttons: dict[str, Gtk.ToggleButton] = {}
         first_btn: Optional[Gtk.ToggleButton] = None
@@ -669,10 +674,20 @@ class StashWindow(Gtk.ApplicationWindow):
         self.meta_lbl.set_xalign(0)
         self.inspector.append(self.meta_lbl)
 
+        self.url_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.url_entry = Gtk.Entry()
         self.url_entry.set_placeholder_text("https://...")
+        self.url_entry.set_hexpand(True)
         self.url_entry.connect("changed", self._on_editor_changed)
-        self.inspector.append(self.url_entry)
+        self.url_row_open_btn = Gtk.Button(label="Open Link")
+        self.url_row_open_btn.add_css_class("primary-btn")
+        self.url_row_open_btn.connect("clicked", self._on_open_external)
+        self.url_row_copy_btn = Gtk.Button(label="Copy URL")
+        self.url_row_copy_btn.connect("clicked", self._on_copy_active)
+        self.url_row.append(self.url_entry)
+        self.url_row.append(self.url_row_open_btn)
+        self.url_row.append(self.url_row_copy_btn)
+        self.inspector.append(self.url_row)
 
         tags_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.item_tags_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
@@ -952,10 +967,20 @@ class StashWindow(Gtk.ApplicationWindow):
             title.set_xalign(0)
             title.set_hexpand(True)
             title.set_ellipsize(3)
-            date_lbl = Gtk.Label(label=time.strftime("%b %d %H:%M", time.localtime(it.created_at)))
-            date_lbl.add_css_class("card-sub")
             row_box.append(badge)
             row_box.append(title)
+            if it.url:
+                open_b = Gtk.Button(label="Open")
+                open_b.connect("clicked", lambda _b, item=it: self._open_item_external(item))
+                copy_b = Gtk.Button(label="Copy")
+                copy_b.connect(
+                    "clicked",
+                    lambda b, item=it: self._copy_text(item.url, feedback_btn=b),
+                )
+                row_box.append(open_b)
+                row_box.append(copy_b)
+            date_lbl = Gtk.Label(label=time.strftime("%b %d %H:%M", time.localtime(it.created_at)))
+            date_lbl.add_css_class("card-sub")
             row_box.append(date_lbl)
             lr = Gtk.ListBoxRow()
             lr.set_child(row_box)
@@ -1004,6 +1029,20 @@ class StashWindow(Gtk.ApplicationWindow):
             u.set_xalign(0)
             u.set_ellipsize(3)
             card.append(u)
+
+            link_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            open_btn = Gtk.Button(label="Open")
+            open_btn.set_hexpand(True)
+            open_btn.connect("clicked", lambda _b, it=item: self._open_item_external(it))
+            copy_btn = Gtk.Button(label="Copy")
+            copy_btn.set_hexpand(True)
+            copy_btn.connect(
+                "clicked",
+                lambda b, it=item: self._copy_text(it.url, feedback_btn=b),
+            )
+            link_actions.append(open_btn)
+            link_actions.append(copy_btn)
+            card.append(link_actions)
         elif item.body:
             b = Gtk.Label(label=item.body)
             b.add_css_class("card-sub")
@@ -1022,7 +1061,14 @@ class StashWindow(Gtk.ApplicationWindow):
             card.append(tflow)
 
         click = Gtk.GestureClick.new()
-        click.connect("pressed", lambda *_: self._open_item(item))
+        click.connect(
+            "pressed",
+            lambda _g, n_press, _x, _y, it=item: (
+                self._open_item_external(it)
+                if (n_press == 2 and (it.url or it.file_path))
+                else self._open_item(it)
+            ),
+        )
         card.add_controller(click)
         return card
 
@@ -1039,6 +1085,8 @@ class StashWindow(Gtk.ApplicationWindow):
             self.delete_btn,
             self.title_entry,
             self.url_entry,
+            self.url_row_open_btn,
+            self.url_row_copy_btn,
             self.add_tag_entry,
             self.note_view,
         ):
@@ -1052,7 +1100,8 @@ class StashWindow(Gtk.ApplicationWindow):
         try:
             self.title_entry.set_text(fresh.title)
             self.url_entry.set_text(fresh.url)
-            self.url_entry.set_visible(bool(fresh.url) or fresh.kind == "link")
+            show_url = bool(fresh.url) or fresh.kind == "link"
+            self.url_row.set_visible(show_url)
             self.open_url_btn.set_visible(bool(fresh.url or fresh.file_path))
             self.pin_btn.set_active(fresh.pinned)
             self.note_buf.set_text(fresh.body or "")
@@ -1139,26 +1188,69 @@ class StashWindow(Gtk.ApplicationWindow):
             self._render_item_tags(updated.tags)
             self.refresh_data()
 
-    def _on_open_external(self, _btn) -> None:
-        if not self.active_item:
-            return
-        target = self.active_item.url or (
-            str(self.store.vault_dir / self.active_item.file_path)
-            if self.active_item.file_path
-            else ""
+    def _open_item_external(self, item: StashItem) -> None:
+        target = item.url or (
+            str(self.store.vault_dir / item.file_path) if item.file_path else ""
         )
-        if target:
-            subprocess.Popen(
-                ["xdg-open", target],
+        if not target:
+            return
+        if target.startswith(("http://", "https://")):
+            try:
+                Gio.AppInfo.launch_default_for_uri(target, None)
+                return
+            except Exception:
+                pass
+        subprocess.Popen(
+            ["xdg-open", target],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    def _copy_text(self, text: str, feedback_btn: Optional[Gtk.Button] = None) -> None:
+        if not text:
+            return
+        try:
+            Gdk.Display.get_default().get_clipboard().set(text)
+        except Exception:
+            pass
+        try:
+            proc = subprocess.Popen(
+                ["wl-copy"],
+                stdin=subprocess.PIPE,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
+            if proc.stdin:
+                proc.stdin.write(text.encode("utf-8"))
+                proc.stdin.close()
+        except Exception:
+            pass
+        if feedback_btn is not None:
+            orig = feedback_btn.get_label()
+            if orig != "Copied!":
+                feedback_btn.set_label("Copied!")
+                GLib.timeout_add(
+                    1300,
+                    lambda: (feedback_btn.set_label(orig), False)[1],
+                )
 
-    def _on_copy_active(self, _btn) -> None:
+    def _on_export_bookmarks(self, btn: Gtk.Button) -> None:
+        out_path = self.store.export_bookmarks_html()
+        self._copy_text(str(out_path))
+        orig = btn.get_label()
+        btn.set_label("Saved bookmarks.html!")
+        GLib.timeout_add(1800, lambda: (btn.set_label(orig), False)[1])
+
+    def _on_open_external(self, _btn) -> None:
+        if not self.active_item:
+            return
+        self._open_item_external(self.active_item)
+
+    def _on_copy_active(self, btn: Gtk.Button) -> None:
         if not self.active_item:
             return
         text = self.active_item.url or self.active_item.body or self.active_item.title
-        Gdk.Display.get_default().get_clipboard().set(text)
+        self._copy_text(text, feedback_btn=btn)
 
     def _on_delete_active(self, _btn) -> None:
         if not self.active_item:

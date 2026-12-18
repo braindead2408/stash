@@ -350,6 +350,32 @@ class StashStore:
             "vault_dir": str(self.vault_dir),
         }
 
+    def export_bookmarks_html(self, dest_path: Optional[Path] = None) -> Path:
+        """Export all saved links as standard Netscape bookmarks HTML (importable into browsers)."""
+        links = self.list_items(kind="link", limit=5000)
+        target = (dest_path or (self.vault_dir / "bookmarks.html")).expanduser().resolve()
+        lines = [
+            "<!DOCTYPE NETSCAPE-Bookmark-file-1>",
+            '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
+            "<TITLE>Stash Bookmarks</TITLE>",
+            "<H1>Stash Bookmarks</H1>",
+            "<DL><p>",
+            "  <DT><H3>Stash Links</H3>",
+            "  <DL><p>",
+        ]
+        for it in links:
+            if not it.url:
+                continue
+            add_date = int(it.created_at)
+            safe_url = html.escape(it.url, quote=True)
+            safe_title = html.escape(it.title or it.url)
+            lines.append(
+                f'    <DT><A HREF="{safe_url}" ADD_DATE="{add_date}">{safe_title}</A>'
+            )
+        lines.extend(["  </DL><p>", "</DL><p>"])
+        target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return target
+
     # ------------------------------------------------------------------
     # Ingestion helpers (screenshots, photos, links, notes, files)
     # ------------------------------------------------------------------

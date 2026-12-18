@@ -107,6 +107,17 @@ class TestStashStore(unittest.TestCase):
         second = self.store.import_screenshot_file(ext_shot)
         self.assertIsNone(second)
 
+    def test_export_bookmarks_html(self) -> None:
+        self.store.save_url(
+            "https://example.com/docs", title="Example Docs", fetch_remote=False
+        )
+        out = self.store.export_bookmarks_html()
+        self.assertTrue(out.exists())
+        text = out.read_text(encoding="utf-8")
+        self.assertIn("NETSCAPE-Bookmark-file-1", text)
+        self.assertIn('HREF="https://example.com/docs"', text)
+        self.assertIn(">Example Docs</A>", text)
+
     def test_ingest_mime_bytes_utf16_moz_url_and_html(self) -> None:
         utf16_moz = "https://example.org/cool\nCool Link".encode("utf-16-le")
         items = self.store.ingest_mime_bytes(

@@ -581,17 +581,18 @@ class StashDaemonApp(Gtk.Application):
         )
         self.toast = ToastOverlay(self)
         self._start_screenshot_watcher()
-        icon_dir = str(Path.home() / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps")
-        self.tray = StashTrayIcon(
-            on_activate=open_workspace_ui,
-            on_secondary=lambda: subprocess.Popen(
-                [sys.executable, str(Path(__file__).resolve().parent / "stash_swipe.py")],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            ),
-            icon_theme_path=icon_dir,
-        )
-        self.tray.start()
+        if os.environ.get("STASH_TRAY") == "1":
+            icon_dir = str(Path.home() / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps")
+            self.tray = StashTrayIcon(
+                on_activate=open_workspace_ui,
+                on_secondary=lambda: subprocess.Popen(
+                    [sys.executable, str(Path(__file__).resolve().parent / "stash_swipe.py")],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                ),
+                icon_theme_path=icon_dir,
+            )
+            self.tray.start()
 
         monitors = display.get_monitors() if display else None
         n = monitors.get_n_items() if monitors else 0

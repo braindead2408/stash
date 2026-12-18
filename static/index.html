@@ -1,0 +1,1288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stash — Workspace</title>
+  <style>
+    :root {
+      --bg: #191919;
+      --bg-sidebar: #202020;
+      --bg-card: #242424;
+      --bg-hover: #2c2c2c;
+      --bg-input: #1f1f1f;
+      --border: #2f2f2f;
+      --border-strong: #3d3d3d;
+      --text: #ebebea;
+      --text-muted: #9b9a97;
+      --text-dim: #6f6e6b;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #34d399;
+      --amber: #fbbf24;
+      --pink: #f472b6;
+      --purple: #a78bfa;
+      --danger: #ef4444;
+      --radius: 10px;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 248px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      overflow-y: auto;
+      user-select: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px 14px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      color: #fff;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      title: "Live sync";
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: filter .15s;
+      margin-bottom: 14px;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+
+    .nav-section {
+      margin-bottom: 18px;
+    }
+    .nav-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      padding: 4px 8px;
+      margin-bottom: 4px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 9px;
+      border-radius: 6px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background .12s, color .12s;
+      font-size: 13.5px;
+    }
+    .nav-item:hover { background: var(--bg-hover); color: var(--text); }
+    .nav-item.active {
+      background: var(--bg-hover);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .nav-item-left span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .count {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      background: rgba(255,255,255,0.04);
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 10px 8px 2px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-dim);
+    }
+    .vault-path {
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      word-break: break-all;
+      margin-top: 2px;
+    }
+
+    /* Main area */
+    .main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 460px;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px 8px 34px;
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .view-tabs {
+      display: flex;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .view-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .view-tab.active {
+      background: var(--bg-hover);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .btn-ghost {
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--border-strong); }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 26px 48px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .page-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .page-sub {
+      color: var(--text-dim);
+      font-size: 12.5px;
+    }
+
+    /* Gallery View */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform .12s, border-color .15s, box-shadow .15s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    .card-media {
+      height: 156px;
+      background: #151515;
+      overflow: hidden;
+      position: relative;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-body {
+      padding: 12px 14px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.06);
+      color: var(--text-muted);
+    }
+    .badge-screenshot { color: #93c5fd; background: rgba(59,130,246,0.16); }
+    .badge-photo { color: #f9a8d4; background: rgba(244,114,182,0.15); }
+    .badge-link { color: #6ee7b7; background: rgba(52,211,153,0.15); }
+    .badge-note { color: #fcd34d; background: rgba(251,191,36,0.15); }
+    .badge-file { color: #c4b5fd; background: rgba(167,139,250,0.16); }
+
+    .pin-indicator { font-size: 12px; color: var(--amber); }
+
+    .card-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-snippet {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .card-url {
+      font-size: 11.5px;
+      color: #60a5fa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-footer {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .tag-chip {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: rgba(255,255,255,0.06);
+      padding: 1px 7px;
+      border-radius: 5px;
+    }
+    .date-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-left: auto;
+    }
+
+    /* Table View (Notion database style) */
+    .db-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--bg-card);
+    }
+    .db-table th, .db-table td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .db-table th {
+      background: var(--bg-sidebar);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .db-table tr:hover td {
+      background: var(--bg-hover);
+      cursor: pointer;
+    }
+
+    /* Board View */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(240px, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    .board-col {
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .board-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 4px 2px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    /* Empty & Drop overlay */
+    .empty-state {
+      text-align: center;
+      padding: 64px 24px;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.015);
+    }
+    .empty-state h3 { margin: 0 0 8px; color: var(--text); }
+
+    .drop-curtain {
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 25, 25, 0.84);
+      backdrop-filter: blur(4px);
+      display: none;
+      place-items: center;
+      z-index: 100;
+      border: 3px dashed var(--accent);
+      margin: 12px;
+      border-radius: 16px;
+      font-size: 20px;
+      font-weight: 600;
+      color: #fff;
+      pointer-events: none;
+    }
+    .drop-curtain.visible { display: grid; }
+
+    /* Side Peek Drawer (Notion Page) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      justify-content: flex-end;
+      z-index: 50;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(640px, 95vw);
+      height: 100%;
+      background: #1e1e1e;
+      border-left: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .drawer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .drawer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .drawer-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 26px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .drawer-title {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 24px;
+      font-weight: 700;
+      outline: none;
+      width: 100%;
+      letter-spacing: -0.02em;
+    }
+    .props-grid {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 8px 12px;
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      align-items: center;
+    }
+    .prop-key { color: var(--text-dim); }
+    .prop-val { color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .inline-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .inline-input:focus { border-color: var(--accent); }
+
+    .drawer-preview {
+      max-height: 360px;
+      width: 100%;
+      object-fit: contain;
+      background: #121212;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .editor-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .md-editor {
+      width: 100%;
+      min-height: 220px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+    }
+    .md-editor:focus { border-color: var(--accent); }
+    .md-preview {
+      min-height: 160px;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      line-height: 1.65;
+    }
+    .md-preview h1, .md-preview h2, .md-preview h3 { margin: 10px 0 6px; }
+    .md-preview a { color: #60a5fa; }
+    .md-preview code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px; }
+
+    .tag-removable {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+    .tag-removable button {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+      padding: 0;
+      font-size: 13px;
+    }
+    .tag-removable button:hover { color: var(--danger); }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 24px;
+      background: #27272a;
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .18s, transform .18s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 820px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .board { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <div class="brand-icon">S</div>
+          <span>Stash</span>
+        </div>
+        <div class="live-dot" title="Live sync active"></div>
+      </div>
+
+      <button class="btn-primary" id="newNoteBtn">+ New Note</button>
+
+      <div class="nav-section">
+        <div class="nav-label">Workspace</div>
+        <div class="nav-item active" data-filter="all">
+          <div class="nav-item-left"><span>All Items</span></div>
+          <span class="count" id="count-all">0</span>
+        </div>
+        <div class="nav-item" data-filter="pinned">
+          <div class="nav-item-left"><span>Pinned</span></div>
+          <span class="count" id="count-pinned">0</span>
+        </div>
+        <div class="nav-item" data-filter="screenshot">
+          <div class="nav-item-left"><span>Screenshots</span></div>
+          <span class="count" id="count-screenshot">0</span>
+        </div>
+        <div class="nav-item" data-filter="photo">
+          <div class="nav-item-left"><span>Photos</span></div>
+          <span class="count" id="count-photo">0</span>
+        </div>
+        <div class="nav-item" data-filter="link">
+          <div class="nav-item-left"><span>Links</span></div>
+          <span class="count" id="count-link">0</span>
+        </div>
+        <div class="nav-item" data-filter="note">
+          <div class="nav-item-left"><span>Notes</span></div>
+          <span class="count" id="count-note">0</span>
+        </div>
+        <div class="nav-item" data-filter="file">
+          <div class="nav-item-left"><span>Files</span></div>
+          <span class="count" id="count-file">0</span>
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Tags</div>
+        <div id="tagsList"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div>Vault Folder</div>
+        <div class="vault-path" id="vaultPath">~/Stash</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="search-wrap">
+          <span class="search-icon">&#128269;</span>
+          <input id="searchInput" class="search-input" type="search" placeholder="Search notes, links, screenshots, tags... ( / )" />
+        </div>
+        <div class="topbar-right">
+          <button class="btn-ghost" id="pasteBtn" title="Save from clipboard (Ctrl+V)">Paste (Ctrl+V)</button>
+          <div class="view-tabs">
+            <button class="view-tab active" data-view="gallery">Gallery</button>
+            <button class="view-tab" data-view="table">Table</button>
+            <button class="view-tab" data-view="board">Board</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="page-header">
+          <h1 class="page-title" id="viewHeading">All Items</h1>
+          <span class="page-sub" id="viewMeta">Drag files or links onto screen edges, or press Super+Shift+Drag to swipe-capture</span>
+        </div>
+        <div id="itemsContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drop-curtain" id="dropCurtain">Drop files, images, or links to Stash</div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop">
+    <div class="drawer" id="drawer">
+      <div class="drawer-toolbar">
+        <div class="drawer-actions">
+          <button class="btn-ghost" id="drawerPinBtn">Pin</button>
+          <button class="btn-ghost" id="drawerCopyBtn" style="display:none">Copy</button>
+          <a class="btn-ghost" id="drawerOpenLink" target="_blank" rel="noopener" style="display:none;text-decoration:none">Open Link</a>
+        </div>
+        <div class="drawer-actions">
+          <button class="btn-danger" id="drawerDeleteBtn">Delete</button>
+          <button class="btn-ghost" id="drawerCloseBtn">Close</button>
+        </div>
+      </div>
+
+      <div class="drawer-scroll">
+        <input class="drawer-title" id="drawerTitle" placeholder="Untitled" />
+
+        <div class="props-grid">
+          <div class="prop-key">Type</div>
+          <div class="prop-val" id="drawerKind"></div>
+
+          <div class="prop-key">Saved via</div>
+          <div class="prop-val" id="drawerCorner"></div>
+
+          <div class="prop-key">Created</div>
+          <div class="prop-val" id="drawerDate"></div>
+
+          <div class="prop-key" id="drawerUrlLabel">URL</div>
+          <div class="prop-val" id="drawerUrlWrap">
+            <input class="inline-input" id="drawerUrlInput" style="width:100%" placeholder="https://..." />
+          </div>
+
+          <div class="prop-key">Tags</div>
+          <div class="prop-val">
+            <div id="drawerTags" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+            <input class="inline-input" id="addTagInput" placeholder="+ tag (Enter)" style="width:110px" />
+          </div>
+        </div>
+
+        <img id="drawerPreview" class="drawer-preview" style="display:none" alt="" />
+
+        <div class="editor-tabs">
+          <span style="font-size:12px;color:var(--text-dim);font-weight:600;text-transform:uppercase;letter-spacing:.05em">Notes (Markdown)</span>
+          <div class="view-tabs">
+            <button class="view-tab active" data-edmode="edit">Edit</button>
+            <button class="view-tab" data-edmode="preview">Preview</button>
+          </div>
+        </div>
+        <textarea id="drawerBody" class="md-editor" placeholder="Write notes, ideas, or checklists (- [ ] task)..."></textarea>
+        <div id="drawerMdPreview" class="md-preview" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      items: [],
+      stats: { total: 0, pinned: 0, counts: {}, tags: [], vault_dir: "~/Stash" },
+      filter: "all", // all | pinned | screenshot | photo | link | note | file
+      tag: null,
+      query: "",
+      view: "gallery", // gallery | table | board
+      activeId: null,
+      edMode: "edit",
+    };
+
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+    function showToast(msg) {
+      const t = $("#toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtDate(ts) {
+      const d = new Date(ts * 1000);
+      return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+        " · " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function mediaUrl(rel) {
+      if (!rel) return "";
+      return "/vault/" + rel.split("/").map(encodeURIComponent).join("/");
+    }
+
+    async function fetchItems() {
+      const params = new URLSearchParams();
+      if (state.filter === "pinned") params.set("pinned", "1");
+      else if (state.filter !== "all") params.set("kind", state.filter);
+      if (state.tag) params.set("tag", state.tag);
+      if (state.query.trim()) params.set("q", state.query.trim());
+
+      const res = await fetch("/api/items?" + params.toString());
+      const data = await res.json();
+      state.items = data.items || [];
+      state.stats = data.stats || state.stats;
+      renderSidebar();
+      renderMain();
+      if (state.activeId) {
+        const cur = state.items.find(x => x.id === state.activeId);
+        if (!cur) closeDrawer();
+      }
+    }
+
+    function renderSidebar() {
+      const c = state.stats.counts || {};
+      $("#count-all").textContent = state.stats.total || 0;
+      $("#count-pinned").textContent = state.stats.pinned || 0;
+      for (const k of ["screenshot", "photo", "link", "note", "file"]) {
+        const el = $("#count-" + k);
+        if (el) el.textContent = c[k] || 0;
+      }
+      $("#vaultPath").textContent = state.stats.vault_dir || "~/Stash";
+
+      $$(".nav-item[data-filter]").forEach(el => {
+        el.classList.toggle("active", !state.tag && el.dataset.filter === state.filter);
+      });
+
+      const tagsBox = $("#tagsList");
+      tagsBox.innerHTML = (state.stats.tags || []).map(t => `
+        <div class="nav-item ${state.tag === t.name ? "active" : ""}" data-tag="${esc(t.name)}">
+          <div class="nav-item-left"><span># ${esc(t.name)}</span></div>
+          <span class="count">${t.count}</span>
+        </div>
+      `).join("");
+
+      tagsBox.querySelectorAll(".nav-item[data-tag]").forEach(el => {
+        el.onclick = () => {
+          state.tag = state.tag === el.dataset.tag ? null : el.dataset.tag;
+          fetchItems();
+        };
+      });
+    }
+
+    function renderCard(item) {
+      const imgRel = item.thumb_path || ((item.kind === "screenshot" || item.kind === "photo") ? item.file_path : "");
+      const hasImg = Boolean(imgRel);
+      const tagsHtml = (item.tags || []).slice(0, 4).map(t => `<span class="tag-chip">#${esc(t)}</span>`).join("");
+      return `
+        <article class="card" data-id="${esc(item.id)}">
+          ${hasImg ? `<div class="card-media"><img loading="lazy" src="${mediaUrl(imgRel)}" alt="" /></div>` : ""}
+          <div class="card-body">
+            <div class="card-top">
+              <span class="badge badge-${esc(item.kind)}">${esc(item.kind)}</span>
+              ${item.pinned ? `<span class="pin-indicator" title="Pinned">&#9733;</span>` : ""}
+            </div>
+            <div class="card-title">${esc(item.title)}</div>
+            ${item.url ? `<div class="card-url">${esc(item.url)}</div>` : ""}
+            ${item.body ? `<div class="card-snippet">${esc(item.body)}</div>` : ""}
+            <div class="card-footer">
+              <div class="tags-row">${tagsHtml}</div>
+              <span class="date-label">${fmtDate(item.created_at)}</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderMain() {
+      const titles = {
+        all: "All Items",
+        pinned: "Pinned",
+        screenshot: "Screenshots",
+        photo: "Photos",
+        link: "Links",
+        note: "Notes",
+        file: "Files",
+      };
+      $("#viewHeading").textContent = state.tag ? `# ${state.tag}` : (titles[state.filter] || "All Items");
+
+      const box = $("#itemsContainer");
+      if (!state.items.length) {
+        box.innerHTML = `
+          <div class="empty-state">
+            <h3>Nothing stashed here yet</h3>
+            <p>Drag any link, photo, or file to your <strong>left or right screen edge</strong>, press <strong>Super + Shift + Drag</strong> to swipe-capture a screenshot, or press <strong>Ctrl+V</strong> here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.view === "gallery") {
+        box.innerHTML = `<div class="gallery">${state.items.map(renderCard).join("")}</div>`;
+      } else if (state.view === "table") {
+        box.innerHTML = `
+          <table class="db-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Tags</th>
+                <th>Saved via</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.items.map(it => `
+                <tr data-id="${esc(it.id)}">
+                  <td>${it.pinned ? "&#9733; " : ""}<strong>${esc(it.title)}</strong></td>
+                  <td><span class="badge badge-${esc(it.kind)}">${esc(it.kind)}</span></td>
+                  <td>${(it.tags || []).map(t => `<span class="tag-chip">#${esc(t)}</span>`).join(" ")}</td>
+                  <td style="color:var(--text-dim)">${esc(it.corner)}</td>
+                  <td style="color:var(--text-dim)">${fmtDate(it.created_at)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      } else {
+        const cols = [
+          { key: "screenshot", label: "Screenshots" },
+          { key: "photo", label: "Photos" },
+          { key: "link", label: "Links" },
+          { key: "note", label: "Notes" },
+        ];
+        box.innerHTML = `
+          <div class="board">
+            ${cols.map(col => {
+              const subset = state.items.filter(i => i.kind === col.key);
+              return `
+                <div class="board-col">
+                  <div class="board-col-head">
+                    <span>${col.label}</span>
+                    <span class="count">${subset.length}</span>
+                  </div>
+                  ${subset.map(renderCard).join("") || `<div style="color:var(--text-dim);font-size:12px;padding:8px 4px">Empty</div>`}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      box.querySelectorAll("[data-id]").forEach(el => {
+        el.onclick = () => openDrawer(el.dataset.id);
+      });
+    }
+
+    function simpleMarkdown(md) {
+      let html = esc(md || "");
+      html = html.replace(/^### (.*)$/gm, "<h3>$1</h3>");
+      html = html.replace(/^## (.*)$/gm, "<h2>$1</h2>");
+      html = html.replace(/^# (.*)$/gm, "<h1>$1</h1>");
+      html = html.replace(/^- \[x\] (.*)$/gm, "<div>&#9745; <s>$1</s></div>");
+      html = html.replace(/^- \[ \] (.*)$/gm, "<div>&#9744; $1</div>");
+      html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+      html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      html = html.replace(/\n/g, "<br>");
+      return html || '<span style="color:var(--text-dim)">No notes yet.</span>';
+    }
+
+    function openDrawer(id) {
+      const item = state.items.find(x => x.id === id);
+      if (!item) return;
+      state.activeId = id;
+      $("#drawerTitle").value = item.title;
+      $("#drawerKind").innerHTML = `<span class="badge badge-${esc(item.kind)}">${esc(item.kind)}</span>`;
+      $("#drawerCorner").textContent = item.corner || "-";
+      $("#drawerDate").textContent = fmtDate(item.created_at);
+      $("#drawerPinBtn").textContent = item.pinned ? "Unpin" : "Pin";
+
+      $("#drawerUrlInput").value = item.url || "";
+      if (item.url) {
+        $("#drawerOpenLink").href = item.url;
+        $("#drawerOpenLink").style.display = "inline-block";
+      } else {
+        $("#drawerOpenLink").style.display = "none";
+      }
+
+      const imgRel = (item.kind === "screenshot" || item.kind === "photo") ? item.file_path : item.thumb_path;
+      if (imgRel) {
+        $("#drawerPreview").src = mediaUrl(imgRel);
+        $("#drawerPreview").style.display = "block";
+      } else {
+        $("#drawerPreview").style.display = "none";
+      }
+
+      $("#drawerBody").value = item.body || "";
+      $("#drawerMdPreview").innerHTML = simpleMarkdown(item.body || "");
+      renderDrawerTags(item.tags || []);
+
+      if (item.url || item.body) {
+        $("#drawerCopyBtn").style.display = "inline-block";
+      } else {
+        $("#drawerCopyBtn").style.display = "none";
+      }
+
+      $("#drawerBackdrop").classList.add("open");
+    }
+
+    function closeDrawer() {
+      state.activeId = null;
+      $("#drawerBackdrop").classList.remove("open");
+    }
+
+    function renderDrawerTags(tags) {
+      const box = $("#drawerTags");
+      box.innerHTML = tags.map(t => `
+        <span class="tag-removable">
+          #${esc(t)}
+          <button data-rmtag="${esc(t)}" title="Remove tag">&times;</button>
+        </span>
+      `).join("");
+      box.querySelectorAll("button[data-rmtag]").forEach(btn => {
+        btn.onclick = async () => {
+          const item = state.items.find(x => x.id === state.activeId);
+          if (!item) return;
+          const next = (item.tags || []).filter(t => t !== btn.dataset.rmtag);
+          await patchActive({ tags: next });
+        };
+      });
+    }
+
+    async function patchActive(patch) {
+      if (!state.activeId) return;
+      const res = await fetch("/api/items/" + encodeURIComponent(state.activeId), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const idx = state.items.findIndex(x => x.id === state.activeId);
+      if (idx >= 0) state.items[idx] = data.item;
+      renderDrawerTags(data.item.tags || []);
+      $("#drawerPinBtn").textContent = data.item.pinned ? "Unpin" : "Pin";
+      $("#drawerMdPreview").innerHTML = simpleMarkdown(data.item.body || "");
+      fetchItems();
+    }
+
+    // Event wiring
+    $$(".nav-item[data-filter]").forEach(el => {
+      el.onclick = () => {
+        state.tag = null;
+        state.filter = el.dataset.filter;
+        fetchItems();
+      };
+    });
+
+    $$(".view-tab[data-view]").forEach(btn => {
+      btn.onclick = () => {
+        state.view = btn.dataset.view;
+        $$(".view-tab[data-view]").forEach(b => b.classList.toggle("active", b === btn));
+        renderMain();
+      };
+    });
+
+    $$(".view-tab[data-edmode]").forEach(btn => {
+      btn.onclick = () => {
+        state.edMode = btn.dataset.edmode;
+        $$(".view-tab[data-edmode]").forEach(b => b.classList.toggle("active", b === btn));
+        const isPrev = state.edMode === "preview";
+        $("#drawerBody").style.display = isPrev ? "none" : "block";
+        $("#drawerMdPreview").style.display = isPrev ? "block" : "none";
+        if (isPrev) $("#drawerMdPreview").innerHTML = simpleMarkdown($("#drawerBody").value);
+      };
+    });
+
+    let searchTimer = null;
+    $("#searchInput").addEventListener("input", (e) => {
+      state.query = e.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(fetchItems, 120);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+        e.preventDefault();
+        $("#searchInput").focus();
+      } else if (e.key === "Escape" && state.activeId) {
+        closeDrawer();
+      }
+    });
+
+    $("#newNoteBtn").onclick = async () => {
+      const res = await fetch("/api/items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "note", title: "New Note", body: "" }),
+      });
+      const data = await res.json();
+      await fetchItems();
+      if (data.item) openDrawer(data.item.id);
+    };
+
+    $("#drawerCloseBtn").onclick = closeDrawer;
+    $("#drawerBackdrop").onclick = (e) => {
+      if (e.target === $("#drawerBackdrop")) closeDrawer();
+    };
+
+    let saveTimer = null;
+    const scheduleSave = () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        patchActive({
+          title: $("#drawerTitle").value,
+          body: $("#drawerBody").value,
+          url: $("#drawerUrlInput").value,
+        });
+      }, 300);
+    };
+    $("#drawerTitle").addEventListener("input", scheduleSave);
+    $("#drawerBody").addEventListener("input", scheduleSave);
+    $("#drawerUrlInput").addEventListener("input", scheduleSave);
+
+    $("#addTagInput").addEventListener("keydown", async (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const val = e.target.value.trim().replace(/^#/, "");
+      if (!val) return;
+      const item = state.items.find(x => x.id === state.activeId);
+      if (!item) return;
+      e.target.value = "";
+      await patchActive({ tags: [...(item.tags || []), val] });
+    });
+
+    $("#drawerPinBtn").onclick = () => {
+      const item = state.items.find(x => x.id === state.activeId);
+      if (item) patchActive({ pinned: !item.pinned });
+    };
+
+    $("#drawerCopyBtn").onclick = async () => {
+      const item = state.items.find(x => x.id === state.activeId);
+      if (!item) return;
+      await navigator.clipboard.writeText(item.url || item.body || item.title);
+      showToast("Copied to clipboard");
+    };
+
+    $("#drawerDeleteBtn").onclick = async () => {
+      if (!state.activeId) return;
+      await fetch("/api/items/" + encodeURIComponent(state.activeId), { method: "DELETE" });
+      closeDrawer();
+      showToast("Deleted");
+      fetchItems();
+    };
+
+    // Paste anywhere (Ctrl+V)
+    async function saveTextOrClipboard(text) {
+      if (!text || !text.trim()) return;
+      await fetch("/api/items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, corner: "web" }),
+      });
+      showToast("Saved from clipboard");
+      fetchItems();
+    }
+
+    document.addEventListener("paste", async (e) => {
+      if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      const items = e.clipboardData?.items || [];
+      for (const it of items) {
+        if (it.type.startsWith("image/")) {
+          const blob = it.getAsFile();
+          if (blob) {
+            const reader = new FileReader();
+            reader.onload = async () => {
+              await fetch("/api/items", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ kind: "photo", image_base64: reader.result, corner: "web" }),
+              });
+              showToast("Saved pasted image");
+              fetchItems();
+            };
+            reader.readAsDataURL(blob);
+            return;
+          }
+        }
+      }
+      const text = e.clipboardData?.getData("text/plain");
+      if (text) saveTextOrClipboard(text);
+    });
+
+    $("#pasteBtn").onclick = async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        await saveTextOrClipboard(text);
+      } catch {
+        showToast("Press Ctrl+V to paste images or links");
+      }
+    };
+
+    // Drag & drop right onto the web app
+    let dragCounter = 0;
+    window.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragCounter++;
+      $("#dropCurtain").classList.add("visible");
+    });
+    window.addEventListener("dragleave", () => {
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) $("#dropCurtain").classList.remove("visible");
+    });
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      $("#dropCurtain").classList.remove("visible");
+
+      const files = Array.from(e.dataTransfer?.files || []);
+      for (const file of files) {
+        if (file.type.startsWith("image/")) {
+          const reader = new FileReader();
+          reader.onload = async () => {
+            await fetch("/api/items", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ kind: "photo", title: file.name, image_base64: reader.result, corner: "web" }),
+            });
+            showToast("Saved " + file.name);
+            fetchItems();
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+      const uriList = e.dataTransfer?.getData("text/uri-list") || e.dataTransfer?.getData("text/plain");
+      if (!files.length && uriList) {
+        await saveTextOrClipboard(uriList);
+      }
+    });
+
+    // Live SSE updates
+    function connectSSE() {
+      const es = new EventSource("/api/events");
+      es.addEventListener("item_created", () => fetchItems());
+      es.addEventListener("item_updated", () => fetchItems());
+      es.addEventListener("item_deleted", () => fetchItems());
+      es.onerror = () => {
+        es.close();
+        setTimeout(connectSSE, 3000);
+      };
+    }
+
+    fetchItems();
+    connectSSE();
+  </script>
+</body>
+</html>

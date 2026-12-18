@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PORT="${STASH_PORT:-1111}"
+export LD_PRELOAD="/usr/lib/libgtk4-layer-shell.so${LD_PRELOAD:+:$LD_PRELOAD}"
+
+cmd="${1:-open}"
+shift || true
+
+case "$cmd" in
+  daemon)
+    exec python3 "$DIR/stash_daemon.py" "$@"
+    ;;
+  swipe)
+    exec python3 "$DIR/stash_swipe.py" "$@"
+    ;;
+  web)
+    exec python3 "$DIR/stash_web.py" "$@"
+    ;;
+  open|gui)
+    if ! curl -fsS "http://127.0.0.1:${PORT}/api/items" >/dev/null 2>&1; then
+      nohup python3 "$DIR/stash_daemon.py" >/tmp/stash-daemon.log 2>&1 &
+      sleep 0.6
+    fi
+    exec python3 "$DIR/stash_app.py" "$@"
+    ;;
+  browser)
+    if ! curl -fsS "http://127.0.0.1:${PORT}/api/items" >/dev/null 2>&1; then
+      nohup python3 "$DIR/stash_daemon.py" >/tmp/stash-daemon.log 2>&1 &
+      sleep 0.6
+    fi
+    exec xdg-open "http://127.0.0.1:${PORT}"
+    ;;
+  clip)
+    python3 -c "import sys; sys.path.insert(0, '$DIR'); from stash_swipe import save_clipboard_to_stash; print(save_clipboard_to_stash() or 'Nothing in clipboard')"
+    ;;
+  *)
+    echo "Usage: stash {daemon|open|gui|swipe|web|browser|clip}"
+    exit 1
+    ;;
+esac

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.braindead2408.stash",
+  "name": "Stash",
+  "version": "1.0.0",
+  "author": "braindead2408",
+  "license": "MIT",
+  "description": "Throw links, photos & screenshots onto screen edges or corners with an animated anime character, plus a native Obsidian/Notion-style vault GUI.",
+  "homepage": "https://github.com/braindead2408/stash",
+  "kinds": [
+    "bar-widget",
+    "service"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml",
+    "service": "Service.qml"
+  },
+  "barWidget": {
+    "displayName": "Stash",
+    "description": "Open Stash vault or trigger swipe-to-edge screenshot.",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

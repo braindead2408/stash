@@ -1,0 +1,17 @@
+[Desktop Entry]
+Name=Stash
+GenericName=Visual Notes, Links & Media Vault
+Comment=Throw links, photos & screenshots to screen edges or organize in Stash
+Exec=/home/braindead/Projects/stash/stash open
+Icon=/home/braindead/.local/share/icons/hicolor/scalable/apps/stash.svg
+Terminal=false
+Type=Application
+StartupNotify=true
+StartupWMClass=dev.stash.App
+Categories=Utility;Office;
+Keywords=notes;notion;obsidian;bookmarks;screenshots;stash;
+Actions=Swipe;
+
+[Desktop Action Swipe]
+Name=Swipe Screenshot to Stash
+Exec=/home/braindead/Projects/stash/stash swipe

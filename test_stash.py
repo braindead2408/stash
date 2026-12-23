@@ -336,6 +336,10 @@ class TestStashWebAPI(unittest.TestCase):
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
             )
         self.assertEqual(ctx.exception.code, 401)
+        err_html = ctx.exception.read().decode("utf-8")
+        self.assertIn('for="tokenInput"', err_html)
+        self.assertIn('role="alert"', err_html)
+        self.assertIn(str(get_token_path(self.vault)), err_html)
         ctx.exception.close()
 
         good_form = urllib.parse.urlencode({"token": self.token}).encode("utf-8")
@@ -355,6 +359,9 @@ class TestStashWebAPI(unittest.TestCase):
         status, html_bytes, _ = self._req("/")
         self.assertEqual(status, 200)
         self.assertIn(b"Stash", html_bytes)
+        self.assertIn(b'class="skip-link"', html_bytes)
+        self.assertIn(b'prefers-reduced-motion', html_bytes)
+        self.assertIn(b'id="logoutBtn"', html_bytes)
 
         status, body, _ = self._req(
             "/api/items",

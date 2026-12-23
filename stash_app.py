@@ -20,7 +20,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gio, GLib, Gtk
 
 from stash_store import StashItem, StashStore
-from stash_web import DEFAULT_PORT
+from stash_web import DEFAULT_PORT, build_auth_headers
 
 DROP_MIMES = [
     "text/x-moz-url",
@@ -1290,9 +1290,14 @@ class StashWindow(Gtk.ApplicationWindow):
         def sse_worker() -> None:
             while True:
                 try:
-                    with urllib.request.urlopen(
-                        f"http://127.0.0.1:{port}/api/events", timeout=30
-                    ) as resp:
+                    headers = build_auth_headers(self.store.vault_dir)
+                    if not headers:
+                        time.sleep(3)
+                        continue
+                    req = urllib.request.Request(
+                        f"http://127.0.0.1:{port}/api/events", headers=headers
+                    )
+                    with urllib.request.urlopen(req, timeout=30) as resp:
                         for raw_line in resp:
                             line = raw_line.decode("utf-8", errors="ignore").strip()
                             if line.startswith("event:"):

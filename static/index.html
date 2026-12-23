@@ -839,6 +839,7 @@
       if (state.query.trim()) params.set("q", state.query.trim());
 
       const res = await fetch("/api/items?" + params.toString());
+      if (res.status === 401) { window.location.reload(); return; }
       const data = await res.json();
       state.items = data.items || [];
       state.stats = data.stats || state.stats;
@@ -1067,6 +1068,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
+      if (res.status === 401) { window.location.reload(); return; }
       if (!res.ok) return;
       const data = await res.json();
       const idx = state.items.findIndex(x => x.id === state.activeId);

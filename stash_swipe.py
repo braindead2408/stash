@@ -29,7 +29,7 @@ gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Gtk4LayerShell
 
 from stash_store import StashStore
-from stash_web import DEFAULT_PORT
+from stash_web import DEFAULT_PORT, build_auth_headers
 
 EDGE_RATIO = 0.14
 CORNER_RATIO = 0.18
@@ -181,6 +181,13 @@ def publish_or_save_screenshot(
 ) -> str:
     """Send screenshot to running daemon API for live SSE sync + edge eat animation, or save directly."""
     port = int(os.environ.get("STASH_PORT", str(DEFAULT_PORT)))
+    auth_headers = build_auth_headers()
+    if not auth_headers:
+        store = StashStore()
+        item = store.save_screenshot_bytes(
+            png_bytes, corner=corner, title=title, tags=["screenshot", f"{corner}-edge"]
+        )
+        return item.title
     payload = json.dumps(
         {
             "kind": "screenshot",
@@ -193,7 +200,7 @@ def publish_or_save_screenshot(
     req = urllib.request.Request(
         f"http://127.0.0.1:{port}/api/items",
         data=payload,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **auth_headers},
         method="POST",
     )
     try:
@@ -211,7 +218,7 @@ def publish_or_save_screenshot(
                         "y": y,
                     }
                 ).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", **auth_headers},
                 method="POST",
             )
             urllib.request.urlopen(eat_req, timeout=1.0).close()
@@ -240,11 +247,15 @@ def save_clipboard_to_stash() -> Optional[str]:
         text = subprocess.check_output(["wl-paste", "--no-newline"], timeout=1.5).decode("utf-8", errors="replace").strip()
         if not text:
             return None
+        auth_headers = build_auth_headers()
+        if not auth_headers:
+            saved = StashStore().ingest_dropped_payload(text=text, corner="clipboard")
+            return saved[0].title if saved else None
         payload = json.dumps({"text": text, "corner": "clipboard"}).encode("utf-8")
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/api/items",
             data=payload,
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", **auth_headers},
             method="POST",
         )
         try:

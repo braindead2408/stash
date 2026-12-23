@@ -5,6 +5,58 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PORT="${STASH_PORT:-1111}"
 export LD_PRELOAD="/usr/lib/libgtk4-layer-shell.so${LD_PRELOAD:+:$LD_PRELOAD}"
 
+check_daemon() {
+  python3 - "$DIR" "$PORT" <<'PY' >/dev/null 2>&1
+import sys, urllib.request
+sys.path.insert(0, sys.argv[1])
+from stash_web import build_auth_headers
+port = int(sys.argv[2])
+headers = build_auth_headers()
+if not headers:
+    raise SystemExit(1)
+req = urllib.request.Request(f"http://127.0.0.1:{port}/api/items", headers=headers)
+with urllib.request.urlopen(req, timeout=1.5) as resp:
+    raise SystemExit(0 if resp.status == 200 else 1)
+PY
+}
+
+ensure_daemon() {
+  if check_daemon; then
+    return 0
+  fi
+  nohup python3 "$DIR/stash_daemon.py" >/tmp/stash-daemon.log 2>&1 &
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 0.25
+    if check_daemon; then
+      return 0
+    fi
+  done
+}
+
+open_browser() {
+  local launch_url
+  launch_url="$(python3 - "$DIR" "$PORT" <<'PY'
+import json, sys, urllib.request
+sys.path.insert(0, sys.argv[1])
+from stash_web import build_auth_headers
+port = int(sys.argv[2])
+headers = build_auth_headers()
+if not headers:
+    raise SystemExit("Stash API token not found")
+req = urllib.request.Request(
+    f"http://127.0.0.1:{port}/api/auth/ticket",
+    data=b"{}",
+    headers={**headers, "Content-Type": "application/json"},
+    method="POST",
+)
+with urllib.request.urlopen(req, timeout=2.5) as resp:
+    data = json.loads(resp.read().decode("utf-8"))
+print(f"http://127.0.0.1:{port}/auth?ticket={data['ticket']}")
+PY
+)"
+  exec xdg-open "$launch_url"
+}
+
 cmd="${1:-open}"
 shift || true
 
@@ -19,18 +71,12 @@ case "$cmd" in
     exec python3 "$DIR/stash_web.py" "$@"
     ;;
   open|gui)
-    if ! curl -fsS "http://127.0.0.1:${PORT}/api/items" >/dev/null 2>&1; then
-      nohup python3 "$DIR/stash_daemon.py" >/tmp/stash-daemon.log 2>&1 &
-      sleep 0.6
-    fi
+    ensure_daemon
     exec python3 "$DIR/stash_app.py" "$@"
     ;;
   browser)
-    if ! curl -fsS "http://127.0.0.1:${PORT}/api/items" >/dev/null 2>&1; then
-      nohup python3 "$DIR/stash_daemon.py" >/tmp/stash-daemon.log 2>&1 &
-      sleep 0.6
-    fi
-    exec xdg-open "http://127.0.0.1:${PORT}"
+    ensure_daemon
+    open_browser
     ;;
   clip)
     python3 -c "import sys; sys.path.insert(0, '$DIR'); from stash_swipe import save_clipboard_to_stash; print(save_clipboard_to_stash() or 'Nothing in clipboard')"
